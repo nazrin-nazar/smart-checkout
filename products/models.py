@@ -2,13 +2,15 @@ from django.db import models
 from io import BytesIO
 from django.core.files import File
 import qrcode
+GST_CHOICES = [(0, '0%'), (5, '5%'), (18, '18%')]
 
 class Product(models.Model):
     name = models.CharField(max_length=200)
     price = models.DecimalField(max_digits=8, decimal_places=2)
     stock = models.PositiveIntegerField(default=0)
+    gst_rate = models.PositiveSmallIntegerField(choices=GST_CHOICES, default=18)
     qr_code = models.ImageField(upload_to='qr_codes/', blank=True, null=True)
-
+    is_active = models.BooleanField(default=True)
     def __str__(self):
         return self.name
 
@@ -42,3 +44,5 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.product.name} - ₹{self.price_at_purchase}"
+    
+      

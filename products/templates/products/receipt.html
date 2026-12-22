@@ -116,16 +116,30 @@
             .actions {
                 display: none;
             }
+                    .invoice-title {
+            text-align: center;
+            font-size: 0.95rem;
+            letter-spacing: 2px;
+            margin: 0 0 12px 0;
+        }
+        .note {
+            text-align: center;
+            color: #888;
+            font-size: 0.78rem;
+            margin: 8px 0 0 0;
+        }
         }
     </style>
 </head>
 <body>
 
     <div class="receipt">
-        <h2 class="shop-name">Smart Self Checkout</h2>
-        <p class="shop-sub">Retail Store Receipt</p>
+                <h2 class="shop-name">Smart Self Checkout</h2>
+        <p class="shop-sub">Main Road, Kerala</p>
+        <p class="shop-sub" style="margin-top:0;">GSTIN: 32ABCDE1234F1Z5</p>
+        <h3 class="invoice-title">TAX INVOICE</h3>
 
-        <div class="meta"><span>Order No</span><span>#{{ order.id }}</span></div>
+               <div class="meta"><span>Invoice No</span><span>INV-{{ order.id|stringformat:"05d" }}</span></div>
         <div class="meta"><span>Date</span><span>{{ order.created_at|date:"d M Y, h:i A" }}</span></div>
 
         <hr class="divider">
@@ -135,6 +149,7 @@
                 <tr>
                     <th>Item</th>
                     <th class="center">Qty</th>
+                    <th class="center">GST</th>
                     <th class="right">Price</th>
                     <th class="right">Amount</th>
                 </tr>
@@ -144,6 +159,7 @@
                 <tr>
                     <td>{{ line.name }}</td>
                     <td class="center">{{ line.qty }}</td>
+                    <td class="center">{{ line.rate }}%</td>
                     <td class="right">₹{{ line.price }}</td>
                     <td class="right">₹{{ line.subtotal }}</td>
                 </tr>
@@ -153,14 +169,18 @@
 
         <hr class="divider">
 
-        <div class="total-row">
-            <span>Total</span>
-            <span>₹{{ order.total_amount }}</span>
-        </div>
-
+                       {% for g in summary %}
+        <div class="meta"><span>Taxable ({{ g.rate }}%)</span><span>₹{{ g.taxable }}</span></div>
+        <div class="meta"><span>CGST ({{ g.half }}%)</span><span>₹{{ g.cgst }}</span></div>
+        <div class="meta"><span>SGST ({{ g.half }}%)</span><span>₹{{ g.sgst }}</span></div>
+        {% endfor %}
         <hr class="divider">
 
-        <p class="thanks">Thank you for shopping with us!</p>
+        <div class="total-row">
+            <span>Grand Total</span>
+            <span>₹{{ total }}</span>
+        </div>
+        <p class="note">All prices are inclusive of GST</p>
     </div>
 
     <div class="actions">

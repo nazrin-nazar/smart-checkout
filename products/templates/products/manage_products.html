@@ -1,0 +1,29 @@
+<h2>Products</h2>
+<a href="{% url 'product_add' %}">+ Add Product</a>
+<form method="post" action="{% url 'logout' %}" style="display:inline">
+  {% csrf_token %}<button>Logout</button>
+</form>
+
+<table border="1" cellpadding="6">
+  <tr>
+    <th>Name</th><th>Price</th><th>Stock</th><th>GST</th>
+    <th>QR</th><th>Status</th><th>Actions</th>
+  </tr>
+  {% for p in products %}
+  <tr>
+    <td>{{ p.name }}</td>
+    <td>₹{{ p.price }}</td>
+    <td>{{ p.stock }}</td>
+    <td>{{ p.gst_rate }}%</td>
+    <td>{% if p.qr_code %}<a href="{{ p.qr_code.url }}" target="_blank">View</a>{% endif %}</td>
+    <td>{% if p.is_active %}Active{% else %}Inactive{% endif %}</td>
+    <td>
+      <a href="{% url 'product_edit' p.pk %}">Edit</a>
+      <form method="post" action="{% url 'product_toggle' p.pk %}" style="display:inline">
+        {% csrf_token %}
+        <button>{% if p.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>

@@ -4,20 +4,42 @@ from django.http import JsonResponse
 from django.db import transaction
 from django.views.decorators.csrf import csrf_exempt
 from .models import Product, Order, OrderItem
+from decimal import Decimal, ROUND_HALF_UP
 import json
+from functools import wraps
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseForbidden
+from django.shortcuts import redirect
+from .forms import ProductForm
+
+
+def role_required(*roles):
+    def decorator(view):
+        @wraps(view)
+        @login_required
+        def wrapper(request, *args, **kwargs):
+            user = request.user
+            if user.is_superuser or user.groups.filter(name__in=roles).exists():
+                return view(request, *args, **kwargs)
+            return HttpResponseForbidden("You don't have permission for this page.")
+        return wrapper
+    return decorator
 
 def checkout_page(request):
     return render(request, 'products/checkout.html')
 
 def get_product(request, product_id):
-    product = get_object_or_404(Product, id=product_id)
-    data = {
+    try:
+        product = Product.objects.get(id=product_id, is_active=True)
+    except Product.DoesNotExist:
+        return JsonResponse({'error': 'Product not found or unavailable'}, status=404)
+
+    return JsonResponse({
         'id': product.id,
         'name': product.name,
         'price': str(product.price),
         'stock': product.stock,
-    }
-    return JsonResponse(data)
+    })
 
 @csrf_exempt
 def complete_order(request):
@@ -29,7 +51,7 @@ def complete_order(request):
     counts = Counter(product_ids)
 
     with transaction.atomic():
-        products = {p.id: p for p in Product.objects.filter(id__in=counts.keys())}
+        products = {p.id: p for p in Product.objects.filter(id__in=counts.keys(), is_active=True)}
 
         for pid, qty in counts.items():
             product = products.get(pid)
@@ -61,8 +83,11 @@ def complete_order(request):
 
     return JsonResponse({'order_id': order.id, 'total': str(total)})
 
+
+
 def receipt_page(request, order_id):
     order = get_object_or_404(Order, id=order_id)
+    two = Decimal('0.01')
 
     # Group the same product into one line with quantity
     lines = {}
@@ -72,13 +97,76 @@ def receipt_page(request, order_id):
             lines[key] = {
                 'name': item.product.name,
                 'price': item.price_at_purchase,
+                'rate': item.product.gst_rate,
                 'qty': 0,
-                'subtotal': 0,
+                'subtotal': Decimal('0'),
             }
         lines[key]['qty'] += 1
         lines[key]['subtotal'] += item.price_at_purchase
 
+    # GST per rate (prices are inclusive of GST)
+    groups = {}
+    for line in lines.values():
+        rate = Decimal(line['rate'])
+        taxable = (line['subtotal'] * 100 / (100 + rate)).quantize(two, rounding=ROUND_HALF_UP)
+        tax = line['subtotal'] - taxable
+        g = groups.setdefault(line['rate'], {
+            'rate': rate,
+            'half': rate / 2,
+            'taxable': Decimal('0'),
+            'tax': Decimal('0'),
+        })
+        g['taxable'] += taxable
+        g['tax'] += tax
+
+    summary = []
+    for rate in sorted(groups):
+        g = groups[rate]
+        cgst = (g['tax'] / 2).quantize(two, rounding=ROUND_HALF_UP)
+        sgst = g['tax'] - cgst
+        summary.append({
+            'rate': g['rate'],
+            'half': g['half'],
+            'taxable': g['taxable'],
+            'cgst': cgst,
+            'sgst': sgst,
+        })
+
     return render(request, 'products/receipt.html', {
         'order': order,
         'lines': list(lines.values()),
+        'summary': summary,
+        'total': order.total_amount,
     })
+@role_required('Admin')
+def manage_products(request):
+    products = Product.objects.all().order_by('-is_active', 'name')
+    return render(request, 'products/manage_products.html', {'products': products})
+
+
+@role_required('Admin')
+def product_add(request):
+    form = ProductForm(request.POST or None)
+    if form.is_valid():
+        form.save()
+        return redirect('manage_products')
+    return render(request, 'products/product_form.html', {'form': form, 'title': 'Add Product'})
+
+
+@role_required('Admin')
+def product_edit(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    form = ProductForm(request.POST or None, instance=product)
+    if form.is_valid():
+        form.save()
+        return redirect('manage_products')
+    return render(request, 'products/product_form.html', {'form': form, 'title': f'Edit {product.name}'})
+
+
+@role_required('Admin')
+def product_toggle(request, pk):
+    if request.method == 'POST':
+        product = get_object_or_404(Product, pk=pk)
+        product.is_active = not product.is_active
+        product.save(update_fields=['is_active'])
+    return redirect('manage_products')
