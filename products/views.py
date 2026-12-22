@@ -15,6 +15,9 @@ from datetime import timedelta
 from django.utils import timezone
 from django.db.models import Sum, Count
 from django.db.models.functions import TruncDate
+import base64
+from io import BytesIO
+import qrcode
 
 
 def role_required(*roles):
@@ -67,7 +70,7 @@ def complete_order(request):
                     status=400
                 )
 
-        order = Order.objects.create(total_amount=0)
+        order = Order.objects.create(total_amount=0, status='pending')
         total = 0
 
         for pid, qty in counts.items():
@@ -136,11 +139,16 @@ def receipt_page(request, order_id):
             'sgst': sgst,
         })
 
+        buffer = BytesIO()
+    qrcode.make(f'ORDER-{order.id}').save(buffer, format='PNG')
+    bill_qr = base64.b64encode(buffer.getvalue()).decode()
+
     return render(request, 'products/receipt.html', {
         'order': order,
         'lines': list(lines.values()),
         'summary': summary,
         'total': order.total_amount,
+        'bill_qr': bill_qr,
     })
 @role_required('Admin')
 def manage_products(request):
@@ -206,3 +214,32 @@ def sales_report(request):
         'best': best,
         'low_stock': Product.objects.filter(is_active=True, stock__lte=5).order_by('stock'),
     })
+def home_redirect(request):
+    if request.user.groups.filter(name='Cashier').exists():
+        return redirect('cashier_page')
+    return redirect('manage_products')
+
+
+@role_required('Cashier')
+def cashier_page(request):
+    orders = Order.objects.filter(status='pending').order_by('-created_at')
+    return render(request, 'products/cashier.html', {'orders': orders})
+
+
+@role_required('Cashier')
+def verify_order(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+
+    if request.method == 'POST':
+        new_status = 'paid' if request.POST.get('action') == 'pay' else 'cancelled'
+        with transaction.atomic():
+            changed = Order.objects.filter(pk=pk, status='pending').update(status=new_status)
+            if changed and new_status == 'cancelled':
+                for item in order.items.select_related('product'):
+                    item.product.stock += 1
+                    item.product.save(update_fields=['stock'])
+        return redirect('cashier_page')
+
+    items = (order.items.values('product__name', 'price_at_purchase')
+             .annotate(qty=Count('id')))
+    return render(request, 'products/verify_order.html', {'order': order, 'items': items})

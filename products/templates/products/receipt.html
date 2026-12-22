@@ -187,6 +187,13 @@
         <button class="btn btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
         <a class="btn btn-back" href="{% url 'checkout_page' %}">New Order</a>
     </div>
-
+{% if order.status == 'pending' %}
+  <div style="text-align:center">
+    <h3>Pay at counter (Order #{{ order.id }})</h3>
+    <img src="data:image/png;base64,{{ bill_qr }}" width="180">
+  </div>
+{% else %}
+  <h3 style="text-align:center">{{ order.get_status_display }}</h3>
+{% endif %}
 </body>
 </html>

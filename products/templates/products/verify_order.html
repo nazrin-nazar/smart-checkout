@@ -1,0 +1,17 @@
+<h2>Order #{{ order.id }} ({{ order.get_status_display }})</h2>
+<table border="1" cellpadding="6">
+  <tr><th>Product</th><th>Qty</th><th>Price</th></tr>
+  {% for i in items %}
+  <tr><td>{{ i.product__name }}</td><td>{{ i.qty }}</td><td>₹{{ i.price_at_purchase }}</td></tr>
+  {% endfor %}
+</table>
+<h3>Total: ₹{{ order.total_amount }}</h3>
+
+{% if order.status == 'pending' %}
+<form method="post">
+  {% csrf_token %}
+  <button name="action" value="pay">✅ Verified &amp; Paid</button>
+  <button name="action" value="cancel">❌ Cancel Order</button>
+</form>
+{% endif %}
+<a href="{% url 'cashier_page' %}">← Back</a>

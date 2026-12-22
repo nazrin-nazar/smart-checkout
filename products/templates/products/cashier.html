@@ -1,0 +1,25 @@
+<h2>Cashier</h2>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Logout</button></form>
+
+<div id="reader" style="width:320px"></div>
+
+<h3>Pending orders</h3>
+<ul>
+  {% for o in orders %}
+  <li><a href="{% url 'verify_order' o.pk %}">Order #{{ o.id }} - ₹{{ o.total_amount }}</a></li>
+  {% empty %}
+  <li>No pending orders</li>
+  {% endfor %}
+</ul>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  const scanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 220 });
+  scanner.render(text => {
+    const match = text.match(/^ORDER-(\d+)$/);
+    if (match) {
+      scanner.clear();
+      location.href = `/cashier/${match[1]}/`;
+    }
+  });
+</script>
