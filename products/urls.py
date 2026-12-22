@@ -13,4 +13,5 @@ urlpatterns = [
     path('manage/add/', views.product_add, name='product_add'),
     path('manage/<int:pk>/edit/', views.product_edit, name='product_edit'),
     path('manage/<int:pk>/toggle/', views.product_toggle, name='product_toggle'),
+    path('manage/report/', views.sales_report, name='sales_report'),
 ]

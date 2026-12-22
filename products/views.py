@@ -11,6 +11,10 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
 from .forms import ProductForm
+from datetime import timedelta
+from django.utils import timezone
+from django.db.models import Sum, Count
+from django.db.models.functions import TruncDate
 
 
 def role_required(*roles):
@@ -170,3 +174,35 @@ def product_toggle(request, pk):
         product.is_active = not product.is_active
         product.save(update_fields=['is_active'])
     return redirect('manage_products')
+
+@role_required('Admin')
+def sales_report(request):
+    today = timezone.localdate()
+    start = today - timedelta(days=6)
+    paid = Order.objects.filter(status='paid')
+
+    today_orders = paid.filter(created_at__date=today)
+    month_orders = paid.filter(created_at__year=today.year, created_at__month=today.month)
+
+    rows = (paid.filter(created_at__date__gte=start)
+            .annotate(day=TruncDate('created_at'))
+            .values('day')
+            .annotate(total=Sum('total_amount'))
+            .order_by('day'))
+    totals = {r['day']: float(r['total']) for r in rows}
+    days = [start + timedelta(days=i) for i in range(7)]
+
+    best = (OrderItem.objects.filter(order__status='paid')
+            .values('product_id', 'product__name')
+            .annotate(qty=Count('id'), revenue=Sum('price_at_purchase'))
+            .order_by('-qty')[:5])
+
+    return render(request, 'products/sales_report.html', {
+        'today_total': today_orders.aggregate(t=Sum('total_amount'))['t'] or 0,
+        'today_count': today_orders.count(),
+        'month_total': month_orders.aggregate(t=Sum('total_amount'))['t'] or 0,
+        'labels': [d.strftime('%d %b') for d in days],
+        'values': [totals.get(d, 0) for d in days],
+        'best': best,
+        'low_stock': Product.objects.filter(is_active=True, stock__lte=5).order_by('stock'),
+    })

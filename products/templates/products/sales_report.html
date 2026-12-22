@@ -1,0 +1,41 @@
+<h2>Sales Report</h2>
+<a href="{% url 'manage_products' %}">← Products</a>
+
+<p>Today: <b>₹{{ today_total }}</b> ({{ today_count }} orders)</p>
+<p>This month: <b>₹{{ month_total }}</b></p>
+
+<h3>Last 7 days</h3>
+<div style="max-width:700px"><canvas id="salesChart"></canvas></div>
+
+<h3>Best selling</h3>
+<table border="1" cellpadding="6">
+  <tr><th>Product</th><th>Qty</th><th>Revenue</th></tr>
+  {% for b in best %}
+  <tr><td>{{ b.product__name }}</td><td>{{ b.qty }}</td><td>₹{{ b.revenue }}</td></tr>
+  {% empty %}
+  <tr><td colspan="3">No sales yet</td></tr>
+  {% endfor %}
+</table>
+
+<h3>⚠️ Low stock (5 or less)</h3>
+<ul>
+  {% for p in low_stock %}
+  <li style="color:red">{{ p.name }}: {{ p.stock }} left</li>
+  {% empty %}
+  <li>All products have enough stock</li>
+  {% endfor %}
+</ul>
+
+{{ labels|json_script:"labels" }}
+{{ values|json_script:"values" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const read = id => JSON.parse(document.getElementById(id).textContent);
+  new Chart(document.getElementById('salesChart'), {
+    type: 'bar',
+    data: {
+      labels: read('labels'),
+      datasets: [{ label: 'Sales (₹)', data: read('values') }]
+    }
+  });
+</script>

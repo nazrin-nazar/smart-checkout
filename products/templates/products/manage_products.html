@@ -1,5 +1,6 @@
 <h2>Products</h2>
 <a href="{% url 'product_add' %}">+ Add Product</a>
+|<a href="{% url 'sales_report' %}">Sales Report</a>
 <form method="post" action="{% url 'logout' %}" style="display:inline">
   {% csrf_token %}<button>Logout</button>
 </form>
