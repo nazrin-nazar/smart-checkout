@@ -170,6 +170,7 @@
 
         <div id="reader"></div>
         <p id="scan-status">Point camera at a QR code</p>
+        <p id="suggest" style="display:none;background:#fff8e1;padding:10px;border-radius:8px;text-align:center"></p>
 
         <hr>
 
@@ -334,6 +335,15 @@
                     renderCart();
                     showStatus(`✅ Added: ${data.name}`, 'success', 4000);
                     unlock(4000);
+                    fetch(`/recommend/${data.id}/`)
+    .then(res => res.json())
+    .then(rec => {
+        const inCart = Object.values(cart).map(i => i.name);
+        const items = rec.items.filter(name => !inCart.includes(name));
+        const box = document.getElementById('suggest');
+        box.textContent = '🛒 Frequently bought together: ' + items.join(', ');
+        box.style.display = items.length ? 'block' : 'none';
+    });
                 })
                 .catch(error => {
                     console.error('Scan failed', error);
@@ -376,8 +386,8 @@
 
                                 document.getElementById('receipt').innerHTML =
                     `<div class="receipt-box">
-                        <strong>Order #${data.order_id} Complete!</strong><br>
-                        Total Paid: ₹${data.total}<br>
+                       <strong>Order #${data.order_id} placed!</strong><br>
+                        Amount to pay: ₹${data.total}<br>
                         <a href="/receipt/${data.order_id}/" target="_blank"
                            style="display:inline-block;margin-top:10px;color:#1b5e20;font-weight:600;">
                            🧾 View / Print Receipt
@@ -385,6 +395,7 @@
                     </div>`;
 
                 cart = {};
+                document.getElementById('suggest').style.display = 'none';
                 renderCart();
             })
             .catch(error => {

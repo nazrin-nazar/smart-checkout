@@ -250,3 +250,17 @@ def pay_online(request, pk):
         Order.objects.filter(pk=pk, status='pending').update(status='paid')
         return redirect(f'/receipt/{pk}/')
     return render(request, 'products/pay.html', {'order': order})
+
+def recommendations(request, product_id):
+    order_ids = OrderItem.objects.filter(
+        product_id=product_id, order__status='paid'
+    ).values('order_id')
+
+    rows = (OrderItem.objects
+            .filter(order_id__in=order_ids, product__is_active=True, product__stock__gt=0)
+            .exclude(product_id=product_id)
+            .values('product__name')
+            .annotate(times=Count('order_id', distinct=True))
+            .order_by('-times')[:3])
+
+    return JsonResponse({'items': [r['product__name'] for r in rows]})
