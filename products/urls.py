@@ -17,4 +17,5 @@ urlpatterns = [
     path('home/', views.home_redirect, name='home'),
     path('cashier/', views.cashier_page, name='cashier_page'),
     path('cashier/<int:pk>/', views.verify_order, name='verify_order'),
+    path('pay/<int:pk>/', views.pay_online, name='pay_online'),
 ]

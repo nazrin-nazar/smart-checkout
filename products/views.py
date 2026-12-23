@@ -243,3 +243,10 @@ def verify_order(request, pk):
     items = (order.items.values('product__name', 'price_at_purchase')
              .annotate(qty=Count('id')))
     return render(request, 'products/verify_order.html', {'order': order, 'items': items})
+
+def pay_online(request, pk):
+    order = get_object_or_404(Order, pk=pk, status='pending')
+    if request.method == 'POST':
+        Order.objects.filter(pk=pk, status='pending').update(status='paid')
+        return redirect(f'/receipt/{pk}/')
+    return render(request, 'products/pay.html', {'order': order})

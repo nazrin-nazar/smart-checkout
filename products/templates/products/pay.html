@@ -1,0 +1,10 @@
+<h2>Demo Payment (no real money)</h2>
+<p>Order #{{ order.id }} - <b>₹{{ order.total_amount }}</b></p>
+
+<form method="post">
+  {% csrf_token %}
+  <label><input type="radio" name="method" value="upi" checked> UPI</label>
+  <label><input type="radio" name="method" value="card"> Card</label>
+  <br><br>
+  <button>Pay Now</button>
+</form>

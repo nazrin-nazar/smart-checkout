@@ -191,6 +191,7 @@
   <div style="text-align:center">
     <h3>Pay at counter (Order #{{ order.id }})</h3>
     <img src="data:image/png;base64,{{ bill_qr }}" width="180">
+     <p><a href="{% url 'pay_online' order.id %}">Or Pay Online (Demo)</a></p>
   </div>
 {% else %}
   <h3 style="text-align:center">{{ order.get_status_display }}</h3>
