@@ -3,165 +3,43 @@
 <head>
     <title>Smart Checkout - Scan Product</title>
     <script src="https://unpkg.com/html5-qrcode"></script>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            background-color: #f4f6f8;
-            margin: 0;
-            padding: 20px;
-        }
-        .checkout-card {
-            max-width: 480px;
-            margin: 20px auto;
-            background: #ffffff;
-            border-radius: 14px;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-            padding: 28px;
-        }
-        h3.title {
-            text-align: center;
-            margin-top: 0;
-            margin-bottom: 20px;
-            color: #222;
-        }
-        #reader {
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid #e0e0e0;
-        }
-        #scan-status {
-            text-align: center;
-            font-weight: 600;
-            margin: 12px 0;
-            color: #888;
-            transition: color 0.3s;
-        }
-        #scan-status.success {
-            color: #2e7d32;
-        }
-        #scan-status.error {
-            color: #c62828;
-        }
-        hr {
-            border: none;
-            border-top: 1px solid #eee;
-            margin: 20px 0;
-        }
-        h5.cart-title {
-            margin-bottom: 10px;
-            color: #333;
-        }
-        #cart-list {
-            list-style: none;
-            padding: 0;
-            margin: 0 0 16px 0;
-        }
-        .cart-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 0;
-            border-bottom: 1px solid #f0f0f0;
-            color: #444;
-        }
-        .cart-item.empty {
-            justify-content: center;
-            color: #999;
-            border-bottom: none;
-        }
-        .item-info {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-        }
-        .item-name {
-            font-weight: 600;
-            color: #222;
-        }
-        .item-price {
-            font-size: 0.8rem;
-            color: #888;
-        }
-        .qty-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .qty-btn {
-            width: 28px;
-            height: 28px;
-            border: 1px solid #ccc;
-            background: #fff;
-            border-radius: 6px;
-            font-size: 1rem;
-            cursor: pointer;
-            line-height: 1;
-        }
-        .qty-btn:hover {
-            background: #f0f0f0;
-        }
-        .qty {
-            min-width: 18px;
-            text-align: center;
-            font-weight: 600;
-        }
-        .line-total {
-            min-width: 64px;
-            text-align: right;
-            font-weight: 600;
-            color: #222;
-        }
-        .remove-btn {
-            border: none;
-            background: none;
-            color: #c62828;
-            font-size: 1rem;
-            cursor: pointer;
-            padding: 4px;
-        }
-        .remove-btn:hover {
-            background: #fdecea;
-            border-radius: 6px;
-        }
-        .total-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: #111;
-            margin-bottom: 20px;
-        }
-        #checkout-btn {
-            width: 100%;
-            padding: 14px;
-            background-color: #2e7d32;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-        #checkout-btn:hover {
-            background-color: #256428;
-        }
-        #receipt {
-            margin-top: 16px;
-        }
-        .receipt-box {
-            background-color: #e8f5e9;
-            border: 1px solid #a5d6a7;
-            border-radius: 8px;
-            padding: 14px;
-            text-align: center;
-            color: #1b5e20;
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    * { box-sizing:border-box; }
+    body { font-family:'DM Sans',Arial,sans-serif; background:radial-gradient(circle at top,#0f2a1c,#0a0d0f 60%) fixed; color:#e8eef0; margin:0; padding:12px; min-height:100vh; }
+    .checkout-card { max-width:420px; margin:12px auto; background:#11161a; border:1px solid #1f272b; border-radius:14px; box-shadow:0 0 40px rgba(0,230,118,0.08); padding:20px; }
+    h3.title { text-align:center; margin:0 0 16px; }
+    #reader { background:#fff; color:#111; border-radius:10px; overflow:hidden; }
+    #reader a { color:#111; }
+    #scan-status { text-align:center; font-weight:600; margin:12px 0; color:#8a979d; }
+    #scan-status.success { color:#00e676; }
+    #scan-status.error { color:#ff5c5c; }
+    #suggest { background:#0f2a1c !important; border:1px solid #00e676; color:#e8eef0; font-size:14px; }
+    hr { border:none; border-top:1px solid #1f272b; margin:16px 0; }
+    h5.cart-title { margin:0 0 8px; font-size:14px; }
+    #cart-list { list-style:none; padding:0; margin:0 0 16px; }
+    .cart-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #1f272b; font-size:14px; }
+    .cart-item.empty { justify-content:center; color:#8a979d; border-bottom:none; }
+    .item-info { flex:1; display:flex; flex-direction:column; min-width:0; }
+    .item-name { font-weight:600; }
+    .item-price { font-size:12px; color:#8a979d; }
+    .qty-controls { display:flex; align-items:center; gap:8px; }
+    .qty-btn { width:28px; height:28px; border:1px solid #2a3439; background:#0a0d0f; color:#e8eef0; border-radius:6px; cursor:pointer; }
+    .qty-btn:hover { border-color:#00e676; }
+    .qty { min-width:18px; text-align:center; font-weight:600; }
+    .line-total { min-width:64px; text-align:right; font-weight:600; }
+    .remove-btn { border:none; background:none; color:#ff5c5c; cursor:pointer; padding:4px; }
+    .total-row { display:flex; justify-content:space-between; font-size:20px; font-weight:700; color:#00e676; margin-bottom:16px; }
+    #checkout-btn { width:100%; padding:13px; background:#00e676; color:#04140a; border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer; }
+    #checkout-btn:hover { filter:brightness(1.15); }
+    #receipt { margin-top:16px; }
+    .receipt-box { background:#0f2a1c; border:1px solid #00e676; border-radius:8px; padding:14px; text-align:center; }
+    .receipt-box a { color:#00e676 !important; }
+    #reader button { background:#00e676; color:#04140a; border:none; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer; margin:4px; }
+    .checkout-card { padding:16px; }
+    #scan-status { margin:8px 0; }
+    hr { margin:10px 0; }
+</style>
 </head>
 <body>
 
