@@ -1,206 +1,84 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Receipt - Order #{{ order.id }}</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            background-color: #f4f6f8;
-            margin: 0;
-            padding: 20px;
-        }
-        .receipt {
-            max-width: 420px;
-            margin: 20px auto;
-            background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-            padding: 28px;
-            color: #222;
-        }
-        .shop-name {
-            text-align: center;
-            font-size: 1.3rem;
-            font-weight: 700;
-            margin: 0;
-        }
-        .shop-sub {
-            text-align: center;
-            color: #888;
-            font-size: 0.85rem;
-            margin: 4px 0 16px 0;
-        }
-        .meta {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.9rem;
-            color: #555;
-            margin-bottom: 4px;
-        }
-        .divider {
-            border: none;
-            border-top: 1px dashed #bbb;
-            margin: 14px 0;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.95rem;
-        }
-        th {
-            text-align: left;
-            font-size: 0.8rem;
-            color: #888;
-            font-weight: 600;
-            padding-bottom: 6px;
-        }
-        td {
-            padding: 6px 0;
-        }
-        .right {
-            text-align: right;
-        }
-        .center {
-            text-align: center;
-        }
-        .total-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 1.2rem;
-            font-weight: 700;
-        }
-        .thanks {
-            text-align: center;
-            color: #666;
-            font-size: 0.9rem;
-            margin-top: 18px;
-        }
-        .actions {
-            max-width: 420px;
-            margin: 0 auto;
-            display: flex;
-            gap: 10px;
-        }
-        .btn {
-            flex: 1;
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            text-align: center;
-            text-decoration: none;
-            cursor: pointer;
-            border: none;
-        }
-        .btn-print {
-            background-color: #2e7d32;
-            color: white;
-        }
-        .btn-back {
-            background-color: #fff;
-            color: #2e7d32;
-            border: 1px solid #2e7d32;
-        }
-        @media print {
-            body {
-                background: #fff;
-                padding: 0;
-            }
-            .receipt {
-                box-shadow: none;
-                margin: 0 auto;
-            }
-            .actions {
-                display: none;
-            }
-                    .invoice-title {
-            text-align: center;
-            font-size: 0.95rem;
-            letter-spacing: 2px;
-            margin: 0 0 12px 0;
-        }
-        .note {
-            text-align: center;
-            color: #888;
-            font-size: 0.78rem;
-            margin: 8px 0 0 0;
-        }
-        }
-    </style>
-</head>
-<body>
+{% extends 'products/base.html' %}
+{% block content %}
+<style>
+  .receipt { max-width:420px; margin:0 auto; }
+  .center { text-align:center; }
+  .receipt .right { text-align:right; }
+  .receipt th, .receipt td { padding:8px 4px; font-size:14px; }
+  .receipt th.center, .receipt td.center { text-align:center; }
+  .muted { text-align:center; color:#8a979d; font-size:13px; margin:4px 0; }
+  .meta, .total-row { display:flex; justify-content:space-between; margin:4px 0; font-size:14px; }
+  .total-row { font-size:22px; font-weight:700; color:#00e676; }
+  hr { border:none; border-top:1px dashed #2a3439; margin:14px 0; }
+  .actions { display:flex; gap:10px; max-width:420px; margin:20px auto; }
+  .actions > * { flex:1; text-align:center; }
+  .actions a { border:1px solid #00e676; border-radius:8px; padding:9px; text-decoration:none; font-weight:700; }
+  .qr { background:#fff; padding:8px; border-radius:10px; }
+  main { max-width:460px; margin:16px auto; padding:18px; }
+.receipt h2 { font-size:19px; margin:0 0 6px; }
+.receipt p { margin:3px 0; font-size:12px; }
+.receipt th, .receipt td { padding:5px 3px; font-size:12px; }
+.meta { font-size:12px; margin:2px 0; }
+.total-row { font-size:17px; }
+hr { margin:8px 0; }
+.actions { margin:12px auto; }
+.status h3 { font-size:16px; margin:10px 0; }
+.qr { width:140px; height:140px; }
+  @media print {
+    body { background:#fff !important; color:#000; }
+    nav, .actions, .status { display:none; }
+    main { background:#fff; border:none; box-shadow:none; }
+    .receipt * { color:#000 !important; }
+  }
+</style>
 
-    <div class="receipt">
-                <h2 class="shop-name">Smart Self Checkout</h2>
-        <p class="shop-sub">Main Road, Kerala</p>
-        <p class="shop-sub" style="margin-top:0;">GSTIN: 32ABCDE1234F1Z5</p>
-        <h3 class="invoice-title">TAX INVOICE</h3>
+<div class="receipt">
+  <h2>Smart Self Checkout</h2>
+  <p class="muted">Main Road, Kerala</p>
+  <p class="muted">GSTIN: 32ABCDE1234F1Z5</p>
+  <p class="center">TAX INVOICE</p>
+  <div class="meta"><span>Invoice No</span><span>INV-{{ order.id|stringformat:"05d" }}</span></div>
+  <div class="meta"><span>Date</span><span>{{ order.created_at|date:"d M Y, h:i A" }}</span></div>
+  <hr>
+  <table>
+    <tr><th>Item</th><th class="center">Qty</th><th class="center">GST</th><th class="right">Price</th><th class="right">Amount</th></tr>
+    {% for line in lines %}
+    <tr>
+      <td>{{ line.name }}</td>
+      <td class="center">{{ line.qty }}</td>
+      <td class="center">{{ line.rate }}%</td>
+      <td class="right">₹{{ line.price }}</td>
+      <td class="right">₹{{ line.subtotal }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <hr>
+  {% for g in summary %}
+  <div class="meta"><span>Taxable ({{ g.rate }}%)</span><span>₹{{ g.taxable }}</span></div>
+  <div class="meta"><span>CGST ({{ g.half }}%)</span><span>₹{{ g.cgst }}</span></div>
+  <div class="meta"><span>SGST ({{ g.half }}%)</span><span>₹{{ g.sgst }}</span></div>
+  {% endfor %}
+  <hr>
+  <div class="total-row"><span>Grand Total</span><span>₹{{ total }}</span></div>
+  <p class="muted">All prices are inclusive of GST</p>
+</div>
 
-               <div class="meta"><span>Invoice No</span><span>INV-{{ order.id|stringformat:"05d" }}</span></div>
-        <div class="meta"><span>Date</span><span>{{ order.created_at|date:"d M Y, h:i A" }}</span></div>
+<div class="actions">
+  <button onclick="window.print()">🖨️ Print / Save PDF</button>
+  <a href="{% url 'checkout_page' %}">New Order</a>
+</div>
 
-        <hr class="divider">
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Item</th>
-                    <th class="center">Qty</th>
-                    <th class="center">GST</th>
-                    <th class="right">Price</th>
-                    <th class="right">Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for line in lines %}
-                <tr>
-                    <td>{{ line.name }}</td>
-                    <td class="center">{{ line.qty }}</td>
-                    <td class="center">{{ line.rate }}%</td>
-                    <td class="right">₹{{ line.price }}</td>
-                    <td class="right">₹{{ line.subtotal }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-        <hr class="divider">
-
-                       {% for g in summary %}
-        <div class="meta"><span>Taxable ({{ g.rate }}%)</span><span>₹{{ g.taxable }}</span></div>
-        <div class="meta"><span>CGST ({{ g.half }}%)</span><span>₹{{ g.cgst }}</span></div>
-        <div class="meta"><span>SGST ({{ g.half }}%)</span><span>₹{{ g.sgst }}</span></div>
-        {% endfor %}
-        <hr class="divider">
-
-        <div class="total-row">
-            <span>Grand Total</span>
-            <span>₹{{ total }}</span>
-        </div>
-        <p class="note">All prices are inclusive of GST</p>
-    </div>
-
-    <div class="actions">
-        <button class="btn btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
-        <a class="btn btn-back" href="{% url 'checkout_page' %}">New Order</a>
-    </div>
-{% if order.status == 'pending' %}
-  <div style="text-align:center">
+<div class="status center">
+  {% if order.status == 'pending' %}
     <h3>Pay at counter (Order #{{ order.id }})</h3>
-    <img src="data:image/png;base64,{{ bill_qr }}" width="180">
-     <p><a href="{% url 'pay_online' order.id %}">Or Pay Online (Demo)</a></p>
-  </div>
-{% else %}
-  <h3 style="text-align:center">{{ order.get_status_display }}</h3>
-  {% if order.status == 'paid' and not order.exit_verified %}
-  <div style="text-align:center">
-    <p>Show this QR at the exit</p>
-    <img src="data:image/png;base64,{{ bill_qr }}" width="180">
-  </div>
-{% endif %}
-{% endif %}
-</body>
-</html>
+    <img class="qr" src="data:image/png;base64,{{ bill_qr }}" width="180">
+    <p><a href="{% url 'pay_online' order.id %}">Or Pay Online (Demo)</a></p>
+  {% else %}
+    <h3>{{ order.get_status_display }}</h3>
+    {% if order.status == 'paid' and not order.exit_verified %}
+      <p>Show this QR at the exit</p>
+      <img class="qr" src="data:image/png;base64,{{ bill_qr }}" width="180">
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
