@@ -1,14 +1,27 @@
-<h2>Sales Report</h2>
+{% extends 'products/base.html' %}
+{% block content %}
+<style>
+  .stats { display:flex; gap:12px; margin:16px 0; }
+  .stat { flex:1; border:1px solid #1f272b; border-radius:10px; padding:14px; text-align:center; font-size:13px; }
+  .stat b { display:block; font-size:24px; color:#00e676; margin:4px 0; }
+  h3 { font-size:16px; margin-top:24px; }
+  th, td { padding:8px; font-size:14px; }
+  .low { color:#ff5c5c; }
+</style>
+
+<h2>📊 Sales Report</h2>
 <a href="{% url 'manage_products' %}">← Products</a>
 
-<p>Today: <b>₹{{ today_total }}</b> ({{ today_count }} orders)</p>
-<p>This month: <b>₹{{ month_total }}</b></p>
+<div class="stats">
+  <div class="stat">Today<b>₹{{ today_total }}</b>{{ today_count }} orders</div>
+  <div class="stat">This month<b>₹{{ month_total }}</b></div>
+</div>
 
 <h3>Last 7 days</h3>
-<div style="max-width:700px"><canvas id="salesChart"></canvas></div>
+<canvas id="salesChart"></canvas>
 
 <h3>Best selling</h3>
-<table border="1" cellpadding="6">
+<table>
   <tr><th>Product</th><th>Qty</th><th>Revenue</th></tr>
   {% for b in best %}
   <tr><td>{{ b.product__name }}</td><td>{{ b.qty }}</td><td>₹{{ b.revenue }}</td></tr>
@@ -20,7 +33,7 @@
 <h3>⚠️ Low stock (5 or less)</h3>
 <ul>
   {% for p in low_stock %}
-  <li style="color:red">{{ p.name }}: {{ p.stock }} left</li>
+  <li class="low">{{ p.name }}: {{ p.stock }} left</li>
   {% empty %}
   <li>All products have enough stock</li>
   {% endfor %}
@@ -31,11 +44,14 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   const read = id => JSON.parse(document.getElementById(id).textContent);
+  Chart.defaults.color = '#e8eef0';
+  Chart.defaults.borderColor = '#1f272b';
   new Chart(document.getElementById('salesChart'), {
     type: 'bar',
     data: {
       labels: read('labels'),
-      datasets: [{ label: 'Sales (₹)', data: read('values') }]
+      datasets: [{ label: 'Sales (₹)', data: read('values'), backgroundColor: '#00e676', borderRadius: 6 }]
     }
   });
 </script>
+{% endblock %}
