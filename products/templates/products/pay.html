@@ -1,10 +1,53 @@
-<h2>Demo Payment (no real money)</h2>
-<p>Order #{{ order.id }} - <b>₹{{ order.total_amount }}</b></p>
+{% extends 'products/base.html' %}
+{% block content %}
+<style>
+  .pay-box { max-width:360px; margin:0 auto; text-align:center; }
+  .pay-box form { display:block; margin:0; }
+  .amount { font-size:40px; font-weight:700; color:#00e676; margin:8px 0 20px; }
+  .methods { display:flex; gap:10px; margin-bottom:16px; }
+  .methods label { flex:1; cursor:pointer; }
+  .methods input { position:absolute; opacity:0; }
+  .methods span { display:block; padding:16px; border:1px solid #2a3439; border-radius:10px; }
+  .methods input:checked + span { border-color:#00e676; background:#0f2a1c; }
+  #payBtn { width:100%; margin-bottom:12px; }
+  #payBtn:disabled { opacity:0.7; cursor:wait; }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid #04140a; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; vertical-align:middle; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .tick { width:80px; height:80px; line-height:80px; margin:10px auto; border-radius:50%; background:#00e676; color:#04140a; font-size:44px; font-weight:700; animation:pop 0.4s ease-out; }
+@keyframes pop { from { transform:scale(0); } to { transform:scale(1); } }
+</style>
 
-<form method="post">
-  {% csrf_token %}
-  <label><input type="radio" name="method" value="upi" checked> UPI</label>
-  <label><input type="radio" name="method" value="card"> Card</label>
-  <br><br>
-  <button>Pay Now</button>
-</form>
+<div class="pay-box">
+  <h2>Demo Payment</h2>
+  <p>Order #{{ order.id }} (no real money)</p>
+  <div class="amount">₹{{ order.total_amount }}</div>
+
+  <form method="post" id="payForm">
+    {% csrf_token %}
+    <div class="methods">
+      <label><input type="radio" name="method" value="upi" checked><span>📱 UPI</span></label>
+      <label><input type="radio" name="method" value="card"><span>💳 Card</span></label>
+    </div>
+    <button id="payBtn">Pay Now</button>
+  </form>
+  <a href="/receipt/{{ order.id }}/">← Back to receipt</a>
+</div>
+
+<script>
+  document.getElementById('payForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const form = this;
+    const btn = document.getElementById('payBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> Processing...';
+
+    setTimeout(() => {
+      form.style.display = 'none';
+      const done = document.createElement('div');
+      done.innerHTML = '<div class="tick">✓</div><h3>Payment Successful</h3>';
+      form.after(done);
+      setTimeout(() => form.submit(), 1500);
+    }, 2000);
+  });
+</script>
+{% endblock %}
