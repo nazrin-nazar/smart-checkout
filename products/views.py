@@ -1,22 +1,20 @@
 from collections import Counter
-from django.shortcuts import render, get_object_or_404
-from django.http import JsonResponse
+from django.shortcuts import render, get_object_or_404, redirect
+from django.http import JsonResponse, HttpResponseForbidden
 from django.db import transaction
 from django.views.decorators.csrf import csrf_exempt
-from .models import Product, Order, OrderItem
-from decimal import Decimal, ROUND_HALF_UP
-import json
-from functools import wraps
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
-from django.shortcuts import redirect
-from .forms import ProductForm
-from datetime import timedelta
 from django.utils import timezone
 from django.db.models import Sum, Count
 from django.db.models.functions import TruncDate
-import base64
+from .models import Product, Order, OrderItem
+from .forms import ProductForm
+from decimal import Decimal, ROUND_HALF_UP
+from datetime import timedelta
+from functools import wraps
 from io import BytesIO
+import base64
+import json
 import qrcode
 
 
@@ -32,8 +30,12 @@ def role_required(*roles):
         return wrapper
     return decorator
 
+
+# ---------- Customer checkout ----------
+
 def checkout_page(request):
     return render(request, 'products/checkout.html')
+
 
 def get_product(request, product_id):
     try:
@@ -47,6 +49,7 @@ def get_product(request, product_id):
         'price': str(product.price),
         'stock': product.stock,
     })
+
 
 @csrf_exempt
 def complete_order(request):
@@ -89,7 +92,6 @@ def complete_order(request):
         order.save()
 
     return JsonResponse({'order_id': order.id, 'total': str(total)})
-
 
 
 def receipt_page(request, order_id):
@@ -139,7 +141,7 @@ def receipt_page(request, order_id):
             'sgst': sgst,
         })
 
-        buffer = BytesIO()
+    buffer = BytesIO()
     qrcode.make(f'ORDER-{order.id}').save(buffer, format='PNG')
     bill_qr = base64.b64encode(buffer.getvalue()).decode()
 
@@ -150,6 +152,33 @@ def receipt_page(request, order_id):
         'total': order.total_amount,
         'bill_qr': bill_qr,
     })
+
+
+def pay_online(request, pk):
+    order = get_object_or_404(Order, pk=pk, status='pending')
+    if request.method == 'POST':
+        Order.objects.filter(pk=pk, status='pending').update(status='paid')
+        return redirect(f'/receipt/{pk}/')
+    return render(request, 'products/pay.html', {'order': order})
+
+
+def recommendations(request, product_id):
+    order_ids = OrderItem.objects.filter(
+        product_id=product_id, order__status='paid'
+    ).values('order_id')
+
+    rows = (OrderItem.objects
+            .filter(order_id__in=order_ids, product__is_active=True, product__stock__gt=0)
+            .exclude(product_id=product_id)
+            .values('product__name')
+            .annotate(times=Count('order_id', distinct=True))
+            .order_by('-times')[:3])
+
+    return JsonResponse({'items': [r['product__name'] for r in rows]})
+
+
+# ---------- Admin ----------
+
 @role_required('Admin')
 def manage_products(request):
     products = Product.objects.all().order_by('-is_active', 'name')
@@ -183,6 +212,7 @@ def product_toggle(request, pk):
         product.save(update_fields=['is_active'])
     return redirect('manage_products')
 
+
 @role_required('Admin')
 def sales_report(request):
     today = timezone.localdate()
@@ -214,6 +244,10 @@ def sales_report(request):
         'best': best,
         'low_stock': Product.objects.filter(is_active=True, stock__lte=5).order_by('stock'),
     })
+
+
+# ---------- Cashier ----------
+
 def home_redirect(request):
     if request.user.groups.filter(name='Cashier').exists():
         return redirect('cashier_page')
@@ -231,9 +265,16 @@ def verify_order(request, pk):
     order = get_object_or_404(Order, pk=pk)
 
     if request.method == 'POST':
-        new_status = 'paid' if request.POST.get('action') == 'pay' else 'cancelled'
+        action = request.POST.get('action')
+
+        if action == 'exit':
+            Order.objects.filter(pk=pk, status='paid', exit_verified=False).update(exit_verified=True)
+            return redirect('verify_order', pk=pk)
+
+        new_status = 'paid' if action == 'pay' else 'cancelled'
         with transaction.atomic():
-            changed = Order.objects.filter(pk=pk, status='pending').update(status=new_status)
+            changed = Order.objects.filter(pk=pk, status='pending').update(
+                status=new_status, exit_verified=(new_status == 'paid'))
             if changed and new_status == 'cancelled':
                 for item in order.items.select_related('product'):
                     item.product.stock += 1
@@ -243,24 +284,3 @@ def verify_order(request, pk):
     items = (order.items.values('product__name', 'price_at_purchase')
              .annotate(qty=Count('id')))
     return render(request, 'products/verify_order.html', {'order': order, 'items': items})
-
-def pay_online(request, pk):
-    order = get_object_or_404(Order, pk=pk, status='pending')
-    if request.method == 'POST':
-        Order.objects.filter(pk=pk, status='pending').update(status='paid')
-        return redirect(f'/receipt/{pk}/')
-    return render(request, 'products/pay.html', {'order': order})
-
-def recommendations(request, product_id):
-    order_ids = OrderItem.objects.filter(
-        product_id=product_id, order__status='paid'
-    ).values('order_id')
-
-    rows = (OrderItem.objects
-            .filter(order_id__in=order_ids, product__is_active=True, product__stock__gt=0)
-            .exclude(product_id=product_id)
-            .values('product__name')
-            .annotate(times=Count('order_id', distinct=True))
-            .order_by('-times')[:3])
-
-    return JsonResponse({'items': [r['product__name'] for r in rows]})

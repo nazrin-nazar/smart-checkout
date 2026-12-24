@@ -195,6 +195,12 @@
   </div>
 {% else %}
   <h3 style="text-align:center">{{ order.get_status_display }}</h3>
+  {% if order.status == 'paid' and not order.exit_verified %}
+  <div style="text-align:center">
+    <p>Show this QR at the exit</p>
+    <img src="data:image/png;base64,{{ bill_qr }}" width="180">
+  </div>
+{% endif %}
 {% endif %}
 </body>
 </html>

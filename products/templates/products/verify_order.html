@@ -14,4 +14,14 @@
   <button name="action" value="cancel">❌ Cancel Order</button>
 </form>
 {% endif %}
+{% if order.status == 'paid' %}
+  {% if order.exit_verified %}
+    <h3 style="color:green">✅ Already verified</h3>
+  {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <button name="action" value="exit">🚪 Items Checked - Allow Exit</button>
+    </form>
+  {% endif %}
+{% endif %}
 <a href="{% url 'cashier_page' %}">← Back</a>
