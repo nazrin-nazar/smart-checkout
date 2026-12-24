@@ -1,7 +1,26 @@
+{% extends 'products/base.html' %}
+{% block content %}
+<style>
+  main { max-width:380px; }
+  main form { display:block; margin:0; }
+  form p { margin:12px 0; font-size:14px; }
+  form input:not([type="checkbox"]), form select, form textarea { display:block; width:100%; box-sizing:border-box; margin-top:6px; }
+  .btns { display:flex; gap:12px; align-items:center; margin-top:16px; }
+  .btns button { flex:1; }
+  .errorlist { color:#ff5c5c; list-style:none; padding:0; }
+  main { margin:16px auto; padding:18px; }
+h2 { font-size:20px; }
+form p { margin:8px 0; }
+form input, form select { padding:7px; }
+</style>
+
 <h2>{{ title }}</h2>
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
-  <button type="submit">Save</button>
-  <a href="{% url 'manage_products' %}">Cancel</a>
+  <div class="btns">
+    <button type="submit">Save</button>
+    <a href="{% url 'manage_products' %}">Cancel</a>
+  </div>
 </form>
+{% endblock %}
