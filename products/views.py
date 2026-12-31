@@ -64,6 +64,15 @@ def get_product(request, product_id):
         'price': str(product.price),
         'stock': product.stock,
     })
+def search_products(request):
+    q = request.GET.get('q', '').strip()
+    items = []
+    if q:
+        products = Product.objects.filter(
+            name__icontains=q, is_active=True, stock__gt=0
+        ).order_by('name')[:5]
+        items = [{'id': p.id, 'name': p.name, 'price': str(p.price)} for p in products]
+    return JsonResponse({'items': items})
 
 
 @csrf_exempt

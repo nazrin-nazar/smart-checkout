@@ -21,4 +21,5 @@ urlpatterns = [
     path('recommend/<int:product_id>/', views.recommendations, name='recommendations'),
     path('enter/', views.customer_entry, name='customer_entry'),
     path('manage/orders/', views.order_list, name='order_list'),
+    path('api/search/', views.search_products, name='search_products'),
 ]

@@ -39,6 +39,10 @@
     .checkout-card { padding:16px; }
     #scan-status { margin:8px 0; }
     hr { margin:10px 0; }
+    #search { width:100%; padding:10px; margin-top:8px; background:#0a0d0f; color:#e8eef0; border:1px solid #2a3439; border-radius:8px; }
+    .result-btn { display:flex; justify-content:space-between; width:100%; padding:10px; margin-top:6px; background:#0a0d0f; color:#e8eef0; border:1px solid #1f272b; border-radius:8px; cursor:pointer; }
+    .result-btn:hover { border-color:#00e676; }
+   
 </style>
 </head>
 <body>
@@ -49,6 +53,8 @@
 
         <div id="reader"></div>
         <p id="scan-status">Point camera at a QR code</p>
+        <input id="search" type="search" placeholder="🔍 QR not scanning? Search product" autocomplete="off">
+        <div id="search-results"></div>
         <p id="suggest" style="display:none;background:#fff8e1;padding:10px;border-radius:8px;text-align:center"></p>
 
         <hr>
@@ -283,6 +289,41 @@
         });
 
         renderCart();
+        const searchBox = document.getElementById('search');
+const results = document.getElementById('search-results');
+
+searchBox.addEventListener('input', function () {
+    const q = searchBox.value.trim();
+    results.innerHTML = '';
+    if (!q) return;
+
+    fetch(`/api/search/?q=${encodeURIComponent(q)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (q !== searchBox.value.trim()) return;
+            results.innerHTML = '';
+            if (!data.items.length) {
+                results.textContent = 'No product found';
+                return;
+            }
+            data.items.forEach(p => {
+                const btn = document.createElement('button');
+                btn.className = 'result-btn';
+                const name = document.createElement('span');
+                name.textContent = p.name;
+                const price = document.createElement('span');
+                price.textContent = `₹${p.price}  + Add`;
+                btn.append(name, price);
+                btn.addEventListener('click', () => {
+                    isProcessing = false;
+                    onScanSuccess(String(p.id));
+                    searchBox.value = '';
+                    results.innerHTML = '';
+                });
+                results.appendChild(btn);
+            });
+        });
+});
     </script>
 </body>
 </html>
