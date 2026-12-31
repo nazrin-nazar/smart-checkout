@@ -45,6 +45,7 @@
 
     <div class="checkout-card">
         <h3 class="title">🛒 Smart Checkout</h3>
+        <p style="text-align:center">Hi, {{ request.session.customer_name }}</p>
 
         <div id="reader"></div>
         <p id="scan-status">Point camera at a QR code</p>

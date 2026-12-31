@@ -33,7 +33,22 @@ def role_required(*roles):
 
 # ---------- Customer checkout ----------
 
+def customer_entry(request):
+    error = ''
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()[:100]
+        phone = request.POST.get('phone', '').strip()
+        if name and len(phone) == 10 and phone.isdigit():
+            request.session['customer_name'] = name
+            request.session['customer_phone'] = phone
+            return redirect('checkout_page')
+        error = 'Name-um 10 digit phone number-um kodukkuka'
+    return render(request, 'products/enter.html', {'error': error})
+
+
 def checkout_page(request):
+    if not request.session.get('customer_name'):
+        return redirect('customer_entry')
     return render(request, 'products/checkout.html')
 
 
@@ -73,7 +88,11 @@ def complete_order(request):
                     status=400
                 )
 
-        order = Order.objects.create(total_amount=0, status='pending')
+        order = Order.objects.create(
+            total_amount=0, status='pending',
+            customer_name=request.session.get('customer_name', ''),
+            customer_phone=request.session.get('customer_phone', ''),
+        )
         total = 0
 
         for pid, qty in counts.items():
@@ -212,7 +231,10 @@ def product_toggle(request, pk):
         product.save(update_fields=['is_active'])
     return redirect('manage_products')
 
-
+@role_required('Admin')
+def order_list(request):
+    orders = Order.objects.order_by('-created_at')
+    return render(request, 'products/order_list.html', {'orders': orders})
 @role_required('Admin')
 def sales_report(request):
     today = timezone.localdate()

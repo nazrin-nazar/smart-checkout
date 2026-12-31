@@ -1,5 +1,6 @@
 {% extends 'products/base.html' %}
 {% block content %}
+<p>👤 {{ order.customer_name }} · {{ order.customer_phone }}</p>
 <h2>Order #{{ order.id }} ({{ order.get_status_display }})</h2>
 <table border="1" cellpadding="6">
   <tr><th>Product</th><th>Qty</th><th>Price</th></tr>
